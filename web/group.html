@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twiggy group order</title>
+<style>
+:root{--bg:#fbf7f1;--card:#fff;--ink:#1f1a17;--mute:#6f655d;--line:#eadfd2;--brand:#e8590c;--chip:#fff1e6}
+@media (prefers-color-scheme:dark){:root{--bg:#16120f;--card:#211b17;--ink:#f4ece4;--mute:#a99d92;--line:#3a2f27;--chip:#3a2417}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,sans-serif;padding:16px;max-width:720px;margin-inline:auto}
+h1{font-size:22px;margin:8px 0}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+input,select,button{font:inherit;color:inherit}input,select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);width:100%;margin:4px 0 10px}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:6px 12px;cursor:pointer;font-weight:600}
+.dish{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.dish small{color:var(--mute)}.err{color:#c92a2a}.ok{color:#2f9e44}.sp{display:flex;gap:10px}
+</style>
+</head>
+<body>
+<h1 id="title">Group order</h1>
+<div class="card">
+  <div class="sp"><div style="flex:1"><label>Your name</label><input id="name" maxlength="30"></div>
+  <div style="flex:1"><label>Diet</label><select id="diet"><option value="nonveg">Non-veg</option><option value="eggetarian">Eggetarian</option><option value="veg">Vegetarian</option><option value="jain">Jain</option></select></div></div>
+  <label>Allergies (comma separated)</label><input id="alg" placeholder="e.g. peanut, dairy">
+  <button class="btn" id="load">Show dishes that suit me</button>
+</div>
+<div class="card" id="menu" style="display:none"></div>
+<div class="card"><b>So far</b><div id="so"></div></div>
+<div id="msg"></div>
+<script>
+const code = location.pathname.split('/').pop();
+const inr = n => '₹' + n.toLocaleString('en-IN');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let dishes = [];
+function algs(){ return $('#alg').value.split(',').map(s=>s.trim()).filter(Boolean); }
+const $ = s => document.querySelector(s);
+async function summary(){
+  const r = await fetch('/api/groups/'+code); const d = await r.json();
+  if(!r.ok){ $('#title').textContent='This group link is invalid'; return; }
+  $('#title').textContent = 'Group order at ' + d.restaurant_name;
+  $('#so').innerHTML = d.members.length ? d.members.map(m=>`<div><b>${esc(m.name)}</b>: ${m.items.map(i=>`${i.quantity}× ${esc(i.name)}`).join(', ')}</div>`).join('') + `<div style="margin-top:6px"><b>Total ${inr(d.total)}</b></div>` : '<span style="color:var(--mute)">Nobody has added anything yet.</span>';
+}
+$('#load').onclick = async () => {
+  const q = new URLSearchParams({diet:$('#diet').value, allergens:algs().join(',')});
+  const r = await fetch(`/api/groups/${code}/menu?`+q); const d = await r.json();
+  if(!r.ok){ $('#msg').innerHTML='<p class="err">Could not load menu.</p>'; return; }
+  dishes = d.dishes; $('#menu').style.display='';
+  $('#menu').innerHTML = `<b>${dishes.length} dishes suit you</b>` + dishes.map(x=>`<div class="dish"><div>${esc(x.name)} <small>${x.diet==='veg'?'🟢':x.diet==='egg'?'🟡':'🔴'} · spice ${x.spice_level}</small><br><small>${inr(x.price)}</small></div><button class="btn" data-id="${x.id}">Add</button></div>`).join('');
+  $('#menu').querySelectorAll('button').forEach(b=>b.onclick=()=>add(b.dataset.id));
+};
+async function add(id){
+  if(!$('#name').value.trim()){ $('#msg').innerHTML='<p class="err">Enter your name first.</p>'; return; }
+  const r = await fetch(`/api/groups/${code}/items`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({member_name:$('#name').value,dish_id:id,quantity:1,diet:$('#diet').value,allergens:algs()})});
+  const d = await r.json();
+  $('#msg').innerHTML = r.ok ? '<p class="ok">Added!</p>' : `<p class="err">${esc(d.error?.message||'Could not add')}</p>`; summary();
+}
+summary(); setInterval(summary, 5000);
+</script>
+</body>
+</html>

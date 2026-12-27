@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twiggy Genie</title>
+<style>
+:root{--bg:#fbf7f1;--card:#fff;--ink:#1f1a17;--mute:#6f655d;--line:#eadfd2;--brand:#e8590c;--brand2:#c2410c;--ok:#2f9e44;--warn:#e67700;--bad:#c92a2a;--chip:#fff1e6;--shadow:0 1px 2px rgba(60,30,10,.06),0 8px 24px rgba(60,30,10,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#16120f;--card:#211b17;--ink:#f4ece4;--mute:#a99d92;--line:#3a2f27;--chip:#3a2417;--shadow:none}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.02em}.logo b{color:var(--brand)}
+.sp{flex:1}.pill{background:var(--chip);border-radius:99px;padding:3px 10px;font-size:12px;color:var(--brand2)}
+.btn{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600}.btn:hover{background:var(--brand2)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}.btn.small{padding:4px 10px;font-size:13px}.btn:disabled{opacity:.5;cursor:default}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:16px 20px;height:calc(100vh - 57px)}
+@media(max-width:900px){main{grid-template-columns:1fr;height:auto}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:0}
+.panel h3{margin:0;padding:12px 16px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);border-bottom:1px solid var(--line)}
+#log{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;min-height:280px}
+.msg{max-width:85%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word}
+.msg.user{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}
+.msg.bot{align-self:flex-start;background:var(--chip);border-bottom-left-radius:4px}
+.msg.note{align-self:center;font-size:12px;color:var(--mute);background:none}
+.trace{align-self:flex-start;width:min(92%,640px);border:1px dashed var(--line);border-radius:10px;font-size:12.5px}
+.trace summary{cursor:pointer;padding:6px 10px;display:flex;gap:8px;align-items:center;list-style:none}
+.trace summary::-webkit-details-marker{display:none}
+.trace .nm{font-family:ui-monospace,Menlo,monospace;font-weight:600}.trace .ms{color:var(--mute);margin-left:auto}
+.trace.err summary .st{color:var(--bad)}.trace .st{color:var(--ok)}.trace.run .st{color:var(--warn)}
+.trace pre{margin:0;padding:8px 10px;border-top:1px dashed var(--line);overflow:auto;max-height:200px;font-size:11.5px}
+.composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.composer input{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 10px}
+.chip{background:var(--chip);border:0;border-radius:99px;padding:4px 10px;font-size:12.5px;cursor:pointer;color:var(--brand2)}
+aside{display:flex;flex-direction:column;gap:16px;min-height:0;overflow:auto}
+.cartbody{padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;justify-content:space-between;gap:8px}.row.total{font-weight:700;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+.empty{color:var(--mute);font-size:14px}.warn{color:var(--warn);font-size:12.5px}
+.conf{margin:0 16px 12px;padding:8px 10px;border-radius:10px;background:var(--chip);font-size:12.5px}
+.steps{display:flex;gap:4px;padding:12px 16px 4px}.step{flex:1;height:6px;border-radius:3px;background:var(--line)}.step.on{background:var(--ok)}
+.ostat{padding:0 16px 14px;font-size:14px}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);max-width:440px;width:92vw;padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+label{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 3px}
+input.f,select.f{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.tabs{display:flex;gap:8px;margin-bottom:6px}.tabs button{flex:1}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:8px}
+#mic.rec{background:var(--bad);color:#fff;border-color:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Twiggy <b>Genie</b></div><span class="pill" id="brain">agent</span>
+  <div class="sp"></div>
+  <span id="who" class="pill" style="display:none"></span>
+  <label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="speak"> speak</label>
+  <button class="btn ghost small" id="btnProfile" style="display:none">Profile</button>
+  <button class="btn ghost small" id="btnLogout" style="display:none">Log out</button>
+</header>
+<main>
+  <section class="panel">
+    <h3>Chat</h3>
+    <div id="log"></div>
+    <div class="chips" id="chips"></div>
+    <form class="composer" id="form">
+      <button type="button" class="btn ghost" id="mic" title="Voice input (Chrome/Edge)">🎤</button>
+      <input id="msg" autocomplete="off" placeholder="e.g. order something spicy under ₹300 that arrives in 30 minutes, no peanuts">
+      <button class="btn" id="send">Send</button>
+    </form>
+  </section>
+  <aside>
+    <section class="panel">
+      <h3>Your cart</h3>
+      <div class="cartbody" id="cart"><span class="empty">Nothing yet. Ask Genie for something tasty.</span></div>
+      <div class="conf" id="conf" style="display:none"></div>
+    </section>
+    <section class="panel">
+      <h3>Live order</h3>
+      <div id="order"><div class="ostat empty" style="padding-top:12px">No active order.</div></div>
+    </section>
+    <section class="panel">
+      <h3>Shortcuts</h3>
+      <div class="chips" style="padding-top:10px">
+        <button class="chip" data-q="Suggest something for right now">Suggest for now</button>
+        <button class="chip" data-q="my usual">My usual</button>
+        <button class="chip" data-q="Start a group order">Group order</button>
+        <button class="chip" data-q="Where is my order?">Track order</button>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<dialog id="authDlg">
+  <div class="tabs"><button class="btn small" id="tabLogin">Log in</button><button class="btn ghost small" id="tabSignup">Sign up</button></div>
+  <form id="authForm" method="dialog">
+    <label>Email</label><input class="f" id="aEmail" type="email" required autocomplete="email">
+    <label>Password (min 8)</label><input class="f" id="aPass" type="password" required minlength="8" autocomplete="current-password">
+    <div id="signupOnly">
+      <label>Name</label><input class="f" id="aName">
+      <label>City</label><select class="f" id="aCity"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
+      <label>Delivery address</label><input class="f" id="aAddr" placeholder="Flat, street, landmark">
+      <label>Diet</label><select class="f" id="aDiet"><option value="nonveg">Non-veg</option><option value="eggetarian">Eggetarian</option><option value="veg">Vegetarian</option><option value="jain">Jain</option></select>
+      <label>Allergens (comma separated)</label><input class="f" id="aAlg" placeholder="peanut, dairy">
+      <label>Default budget (₹)</label><input class="f" id="aBud" type="number" value="500" min="50">
+    </div>
+    <div class="err" id="aErr"></div>
+    <button class="btn" style="width:100%;margin-top:6px" id="aGo">Continue</button>
+  </form>
+</dialog>
+
+<dialog id="profDlg">
+  <h3 style="margin-top:0">Profile</h3>
+  <p class="empty" style="font-size:13px;margin:0">Genie can make these rules stricter when you tell it about an allergy, but only you can loosen them, here.</p>
+  <label>Name</label><input class="f" id="pName">
+  <label>City</label><select class="f" id="pCity"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select>
+  <label>Address</label><input class="f" id="pAddr">
+  <label>Diet</label><select class="f" id="pDiet"><option value="nonveg">Non-veg</option><option value="eggetarian">Eggetarian</option><option value="veg">Vegetarian</option><option value="jain">Jain</option></select>
+  <label>Allergens</label><input class="f" id="pAlg">
+  <label>Default budget (₹)</label><input class="f" id="pBud" type="number">
+  <div class="err" id="pErr"></div>
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="pSave">Save</button><button class="btn ghost" id="pClose">Close</button></div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+  <div style="font-size:12.5px;color:var(--mute)">Your MCP bearer token (use it in Claude Desktop / Cursor / Inspector):</div>
+  <input class="f" id="pTok" readonly onclick="this.select()">
+</dialog>
+
+<script>
+const $ = s => document.querySelector(s);
+const LS = {get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+let token = LS.get('tw_token'), session = LS.get('tw_session') || null, mode = 'login', busy = false, es = null;
+const STAGES = ['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'];
+const inr = n => '₹' + Number(n).toLocaleString('en-IN');
+
+async function api(path, opt = {}) {
+  const r = await fetch(path, {...opt, headers: {'content-type':'application/json', ...(token ? {Authorization:'Bearer '+token} : {}), ...(opt.headers||{})}});
+  if (r.status === 401 && token) { logout(); throw new Error('Session expired'); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.detail?.message || data.detail || data.error?.message || r.statusText);
+  return data;
+}
+/* ---------------- auth ---------------- */
+function setMode(m){mode=m;$('#signupOnly').style.display=m==='signup'?'block':'none';$('#tabLogin').className='btn small'+(m==='login'?'':' ghost');$('#tabSignup').className='btn small'+(m==='signup'?'':' ghost');$('#aErr').textContent=''}
+$('#tabLogin').onclick=()=>setMode('login');$('#tabSignup').onclick=()=>setMode('signup');
+$('#authForm').onsubmit = async e => {
+  e.preventDefault(); $('#aErr').textContent='';
+  try {
+    const body = {email:$('#aEmail').value, password:$('#aPass').value};
+    if (mode==='signup') Object.assign(body,{name:$('#aName').value||null,city:$('#aCity').value,address:$('#aAddr').value||null,diet:$('#aDiet').value,
+      allergens:$('#aAlg').value.split(',').map(s=>s.trim()).filter(Boolean),budget:+$('#aBud').value||500});
+    const d = await api('/api/auth/'+mode,{method:'POST',body:JSON.stringify(body)});
+    token=d.token; LS.set('tw_token',token); $('#authDlg').close(); boot();
+  } catch(err){ $('#aErr').textContent = err.message; }
+};
+function logout(){ if(token) fetch('/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token}}); token=null; session=null; LS.del('tw_token'); LS.del('tw_session'); location.reload(); }
+$('#btnLogout').onclick = logout;
+/* ---------------- profile ---------------- */
+async function loadProfile(){ const p = await api('/api/me'); $('#who').style.display='';$('#who').textContent=`${p.name||p.email||'You'} · ${p.diet}${p.allergens.length?' · no '+p.allergens.join(', '):''} · ≤${inr(p.budget)}`;
+  $('#btnProfile').style.display='';$('#btnLogout').style.display=''; return p; }
+$('#btnProfile').onclick = async () => { const p = await api('/api/me');
+  $('#pName').value=p.name||'';$('#pCity').value=p.city||'Bengaluru';$('#pAddr').value=p.address||'';$('#pDiet').value=p.diet;$('#pAlg').value=p.allergens.join(', ');$('#pBud').value=p.budget;$('#pTok').value=token;$('#pErr').textContent='';$('#profDlg').showModal(); };
+$('#pClose').onclick = () => $('#profDlg').close();
+$('#pSave').onclick = async () => { try { await api('/api/me',{method:'PUT',body:JSON.stringify({name:$('#pName').value,city:$('#pCity').value,address:$('#pAddr').value,diet:$('#pDiet').value,
+  allergens:$('#pAlg').value.split(',').map(s=>s.trim()).filter(Boolean),budget:+$('#pBud').value})}); $('#profDlg').close(); loadProfile(); } catch(e){ $('#pErr').textContent=e.message; } };
+/* ---------------- chat ---------------- */
+function add(cls, text){ const d=document.createElement('div'); d.className='msg '+cls; d.textContent=text; $('#log').appendChild(d); $('#log').scrollTop=1e9; return d; }
+function renderMd(el){ el.innerHTML = el.textContent.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'); }
+const traces = {};
+function traceStart(ev){
+  const d=document.createElement('details'); d.className='trace run';
+  d.innerHTML=`<summary><span class="st">●</span><span class="nm"></span><span class="sm" style="color:var(--mute)"></span><span class="ms">…</span></summary><pre></pre>`;
+  d.querySelector('.nm').textContent=ev.name; d.querySelector('pre').textContent='args: '+JSON.stringify(ev.args);
+  $('#log').appendChild(d); $('#log').scrollTop=1e9; traces[ev.id]=d;
+}
+function traceEnd(ev){ const d=traces[ev.id]; if(!d) return; d.className='trace '+(ev.ok?'':'err'); d.querySelector('.st').textContent=ev.ok?'✓':'✕';
+  d.querySelector('.sm').textContent=' '+ev.summary; d.querySelector('.ms').textContent=ev.ms+' ms';
+  d.querySelector('pre').textContent+='\n\nresult: '+JSON.stringify(ev.result,null,1).slice(0,2500); }
+function renderCart(c){
+  const el=$('#cart'); if(!c||!c.items||!c.items.length){ el.innerHTML='<span class="empty">Nothing yet. Ask Genie for something tasty.</span>'; return; }
+  el.innerHTML=`<div style="font-weight:700">${c.restaurant_name||''}</div>`+c.items.map(i=>`<div class="row"><span>${i.quantity} × ${i.name}</span><span>${inr(i.line_total)}</span></div>`).join('')
+   +(c.delivery_fee?`<div class="row"><span>Delivery</span><span>${inr(c.delivery_fee)}</span></div>`:'')
+   +`<div class="row total"><span>Total</span><span>${inr(c.total)}</span></div><div class="empty">Arrives in ~${c.eta_minutes} min</div>`
+   +(c.warnings||[]).map(w=>`<div class="warn">⚠ ${w}</div>`).join('');
+}
+function renderOrder(o){
+  const idx=STAGES.indexOf(o.status), cancelled=o.status==='CANCELLED';
+  $('#order').innerHTML=`<div class="steps">${STAGES.map((s,i)=>`<div class="step ${!cancelled&&i<=idx?'on':''}"></div>`).join('')}</div>
+   <div class="ostat"><b>${o.order_id}</b> · ${o.restaurant_name||''}<br>${cancelled?'❌ Cancelled':o.status.replace(/_/g,' ')}${o.remaining_minutes?` · ~${o.remaining_minutes} min left`:''}</div>`;
+  watchOrder(o);
+}
+function watchOrder(o){
+  if(['DELIVERED','CANCELLED'].includes(o.status)){ if(es){es.close();es=null;} return; }
+  if(es && es.oid===o.order_id) return; if(es) es.close();
+  es = new EventSource(`/api/orders/${o.order_id}/stream?token=${encodeURIComponent(token)}`); es.oid=o.order_id;
+  es.onmessage = m => { const ev=JSON.parse(m.data); if(ev.type==='order'){ const prev=$('#order').dataset.s; renderOrder(ev.order); $('#order').dataset.s=ev.order.status;
+    if(prev && prev!==ev.order.status) add('note',`📦 Order ${ev.order.order_id} is now ${ev.order.status.replace(/_/g,' ')}`); } };
+  es.onerror = () => { if(es){es.close();es=null;} };
+}
+async function send(text){
+  if(busy||!text.trim()) return; busy=true; $('#send').disabled=true; add('user',text); $('#msg').value='';
+  let bot=null, full='';
+  try {
+    const r = await fetch('/api/chat',{method:'POST',headers:{'content-type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({message:text,session_id:session})});
+    if(r.status===401){ logout(); return; }
+    const rd=r.body.getReader(), dec=new TextDecoder(); let buf='';
+    while(true){ const {value,done}=await rd.read(); if(done) break; buf+=dec.decode(value,{stream:true});
+      let i; while((i=buf.indexOf('\n\n'))>=0){ const chunk=buf.slice(0,i); buf=buf.slice(i+2); if(!chunk.startsWith('data: ')) continue;
+        const ev=JSON.parse(chunk.slice(6));
+        if(ev.type==='start'){ session=ev.session_id; LS.set('tw_session',session); $('#brain').textContent=ev.brain==='llm'?'LLM agent':'built-in planner'; }
+        else if(ev.type==='tool_call') traceStart(ev);
+        else if(ev.type==='tool_result') traceEnd(ev);
+        else if(ev.type==='cart') renderCart(ev.cart);
+        else if(ev.type==='confirmation'){ const c=$('#conf'); c.style.display=''; c.textContent=`Preview ${ev.confirmation_id} · ${inr(ev.total)} · waiting for your “yes”${ev.flags.length?' · flagged: '+ev.flags.join(', '):''}`; }
+        else if(ev.type==='order'){ renderOrder(ev.order); if(ev.order.status!=='PLACED') {} $('#conf').style.display='none'; }
+        else if(ev.type==='token'){ if(!bot) bot=add('bot',''); full+=ev.text; bot.textContent=full; $('#log').scrollTop=1e9; }
+        else if(ev.type==='notice') add('note',ev.text);
+        else if(ev.type==='error') add('note','⚠ '+ev.message);
+        else if(ev.type==='done'){ if(bot) renderMd(bot); if($('#speak').checked) say(ev.reply); }
+      } }
+  } catch(e){ add('note','⚠ '+e.message); }
+  busy=false; $('#send').disabled=false; $('#msg').focus();
+}
+$('#form').onsubmit = e => { e.preventDefault(); send($('#msg').value); };
+document.querySelectorAll('.chip[data-q]').forEach(c=>c.onclick=()=>send(c.dataset.q));
+/* ---------------- voice (bonus) ---------------- */
+function say(t){ try{ const u=new SpeechSynthesisUtterance(t.replace(/[*_`#]/g,'').replace(/₹/g,' rupees ')); u.lang=/[\u0900-\u097F]|\b(haan|nahi|aap|kya|karo|chahiye)\b/i.test(t)?'hi-IN':'en-IN'; speechSynthesis.cancel(); speechSynthesis.speak(u);}catch(e){} }
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if(!SR){ $('#mic').style.display='none'; } else {
+  let rec=null; $('#mic').onclick=()=>{ if(rec){rec.stop();return;} rec=new SR(); rec.lang='en-IN'; rec.interimResults=true; rec.continuous=false;
+    $('#mic').classList.add('rec'); rec.onresult=e=>{ $('#msg').value=[...e.results].map(r=>r[0].transcript).join(' '); };
+    rec.onend=()=>{ $('#mic').classList.remove('rec'); const t=$('#msg').value.trim(); rec=null; if(t){ $('#speak').checked=true; send(t);} }; rec.onerror=()=>{rec=null;$('#mic').classList.remove('rec')}; rec.start(); }; }
+/* ---------------- boot ---------------- */
+async function boot(){
+  if(!token){ setMode('login'); $('#authDlg').showModal(); return; }
+  try { await loadProfile(); const c=await api('/api/cart'); renderCart(c);
+    const h=await api('/api/orders'); const active=(h.orders||[]).find(o=>!['DELIVERED','CANCELLED'].includes(o.status)); if(active) renderOrder(active);
+    const u = h.usual ? ` Your usual from ${h.usual.restaurant_name} is one message away: say “my usual”.` : '';
+    if(!$('#log').children.length) add('bot',`Hi! I'm Genie. Tell me what you're craving, with any limits (budget, delivery time, spice). I'll always show the cart and wait for your “yes” before ordering.${u}`);
+    const chips=['Order something spicy under ₹300, arrives in 30 minutes','Mujhe teekha khana chahiye 250 ke andar','I want a veg biryani for 2'];
+    $('#chips').innerHTML=chips.map(t=>`<button class="chip">${t}</button>`).join(''); document.querySelectorAll('#chips .chip').forEach(b=>b.onclick=()=>send(b.textContent));
+  } catch(e){ /* auth handled in api() */ }
+}
+boot();
+</script>
+</body>
+</html>
