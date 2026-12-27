@@ -1,0 +1,8 @@
+.venv/
+.venv-test/
+__pycache__/
+*.pyc
+twiggy.db*
+.env
+evals/results.json
+.pytest_cache/
