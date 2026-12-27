@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "twiggy": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://YOUR-DEPLOYED-HOST/mcp", "--header", "Authorization: Bearer ${TWIGGY_TOKEN}"],
+      "env": { "TWIGGY_TOKEN": "tw_PASTE_YOUR_TOKEN_HERE" }
+    }
+  }
+}

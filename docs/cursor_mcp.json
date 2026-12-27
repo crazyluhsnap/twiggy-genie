@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "https://YOUR-DEPLOYED-HOST/mcp",
+      "headers": { "Authorization": "Bearer tw_PASTE_YOUR_TOKEN_HERE" }
+    }
+  }
+}
